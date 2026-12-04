@@ -1,0 +1,345 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 68,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-29T07:48:43.730Z",
+  "title": "RC522 + บัตร UID 7 ไบต์ (Pico)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, SPI\nimport time\nspi = SPI(0, baudrate=1000000, polarity=0, phase=0, sck=Pin(18), mosi=Pin(19), miso=Pin(16))\ncs = Pin(17, Pin.OUT, value=1)\nrst = Pin(20, Pin.OUT, value=0)\ndef wr(r, v):\n    cs.value(0)\n    spi.write(bytes([(r << 1) & 0x7E, v]))\n    cs.value(1)\ndef rd(r):\n    cs.value(0)\n    spi.write(bytes([((r << 1) & 0x7E) | 0x80]))\n    v = spi.read(1)[0]\n    cs.value(1)\n    return v\ndef setb(r, m):\n    wr(r, rd(r) | m)\ndef clrb(r, m):\n    wr(r, rd(r) & ~m)\ndef comm(cmd, data, bits=0):\n    wr(0x01, 0)\n    wr(0x04, 0x7F)\n    setb(0x0A, 0x80)\n    for b in data:\n        wr(0x09, b)\n    wr(0x0D, bits)\n    wr(0x01, cmd)\n    if cmd == 0x0C:\n        setb(0x0D, 0x80)\n    t0 = time.ticks_ms()\n    while True:\n        n = rd(0x04)\n        if n & 0x30:\n            break\n        if n & 0x01 or time.ticks_diff(time.ticks_ms(), t0) > 40:\n            return None\n    clrb(0x0D, 0x80)\n    if rd(0x06) & 0x13:\n        return None\n    n = rd(0x0A)\n    return [rd(0x09) for _ in range(n)], rd(0x0C) & 7\ndef crc(data):\n    wr(0x01, 0)\n    wr(0x05, 0x04)\n    setb(0x0A, 0x80)\n    for b in data:\n        wr(0x09, b)\n    wr(0x01, 0x03)\n    for _ in range(100):\n        if rd(0x05) & 0x04:\n            break\n    wr(0x01, 0)\n    return [rd(0x22), rd(0x21)]\ndef tx(d):\n    return comm(0x0C, d + crc(d))\ndef ok4(r):\n    return r is not None and r[1] == 4 and (r[0][0] & 0x0F) == 0x0A\nrst.value(1)\ntime.sleep_ms(50)\nfor r, v in ((0x2A, 0x80), (0x2B, 0xA9), (0x2C, 0x03), (0x2D, 0xE8), (0x15, 0x40), (0x11, 0x3D)):\n    wr(r, v)\nsetb(0x14, 0x03)\nprint('V', hex(rd(0x37)))\ndef hexs(b):\n    return ' '.join('%02X' % x for x in b)\ndef card():\n    r = comm(0x0C, [0x26], 7)\n    if r is None or len(r[0]) != 2:\n        return\n    atqa = r[0][0]\n    r = comm(0x0C, [0x93, 0x20])\n    if r is None or len(r[0]) != 5:\n        print('E anticoll')\n        return\n    c = r[0]\n    r = tx([0x93, 0x70] + c)\n    if r is None or len(r[0]) != 3:\n        print('E select')\n        return\n    sak = r[0][0]\n    uid = c[:4]\n    if sak & 0x04:\n        if c[0] != 0x88:\n            print('E ct')\n            return\n        r = comm(0x0C, [0x95, 0x20])\n        if r is None or len(r[0]) != 5 or r[0][0] ^ r[0][1] ^ r[0][2] ^ r[0][3] != r[0][4]:\n            print('E anticoll2')\n            return\n        c2 = r[0]\n        r = tx([0x95, 0x70] + c2)\n        if r is None or len(r[0]) != 3:\n            print('E select2')\n            return\n        sak = r[0][0]\n        uid = c[1:4] + c2[:4]\n    if sak == 0x08:\n        if comm(0x0E, [0x60, 4] + [0xFF] * 6 + uid[:4]) is None or not rd(0x08) & 0x08:\n            print('E auth')\n            return\n        r = tx([0x30, 4])\n        d = r[0][:16]\n        d[0] = (d[0] + 1) & 0xFF\n        ok = ok4(tx([0xA0, 4])) and ok4(tx(d))\n        r = tx([0x30, 4])\n        print('U', hexs(uid), 'Q', '%02X' % atqa, 'S', '%02X' % sak, 'C', r[0][0] if r else -1, 'W', int(ok))\n        tx([0x50, 0])\n        clrb(0x08, 0x08)\n        return\n    r = tx([0x30, 4])\n    if r is None or len(r[0]) != 18:\n        print('E read')\n        return\n    p = r[0][:4]\n    p[0] = (p[0] + 1) & 0xFF\n    ok = ok4(tx([0xA2, 4] + p))\n    r = tx([0x30, 0])\n    pages = r[0][:16] if r else []\n    r = tx([0x30, 4])\n    c4 = r[0][0] if r else -1\n    v = tx([0x60])\n    ver = hexs(v[0][:8]) if v and len(v[0]) == 10 else 'none'\n    print('U', hexs(uid), 'Q', '%02X' % atqa, 'S', '%02X' % sak, 'C', c4, 'W', int(ok), 'P0', hexs(pages[:12]), 'V', ver)\n    tx([0x50, 0])\nwhile True:\n    card()\n    time.sleep_ms(100)\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "RF1",
+        "label": "RF1",
+        "kind": "rc522",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j25",
+          "rotation": 0
+        },
+        "params": {
+          "card": "ul",
+          "uidCard": "93 4A 1C 7E",
+          "uidFob": "5A 3F 81 0C",
+          "uidUl": "04 A2 3C 1A 5B 6E 80",
+          "uidNtag": "04 7F 2D 9A 61 3B 80",
+          "vMin": 2.5,
+          "vMax": 3.6,
+          "supplyCurrent": 0.013,
+          "fieldCurrent": 0.013
+        }
+      },
+      {
+        "id": "HR1",
+        "label": "HR1",
+        "kind": "max30102",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j42",
+          "rotation": 0
+        },
+        "params": {
+          "finger": true,
+          "bpm": 72,
+          "spo2": 98,
+          "pi": 0.8,
+          "temperature": 31,
+          "vMin": 3.1,
+          "vMax": 5.5,
+          "supplyCurrent": 0.003
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wvv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp2"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp2"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wgg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rcs",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a19"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i25"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rsck",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a17"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i26"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rmosi",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a16"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i27"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rmiso",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i28"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a20"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i30"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn30"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp32"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i32"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "rrst",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a15"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i31"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "hv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp42"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i42"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "hscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j20"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i43"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "hsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j19"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i44"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "hg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i48"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn48"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "hint",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i45"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a14"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

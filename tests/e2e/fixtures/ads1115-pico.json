@@ -1,0 +1,444 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 69,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-30T03:48:20.594Z",
+  "title": "Pico + ADS1115 (MicroPython)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C\nimport time\ni2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)\nA = 0x48\nrdy = Pin(6, Pin.IN, Pin.PULL_UP)\ndef rd(r):\n    b = i2c.readfrom_mem(A, r, 2)\n    v = (b[0] << 8) | b[1]\n    return v - 65536 if v & 0x8000 else v\ndef wr(r, v):\n    i2c.writeto_mem(A, r, bytes([(v >> 8) & 255, v & 255]))\nprint('SCAN', [hex(a) for a in i2c.scan()])\nprint('CFG', hex(rd(1) & 0xFFFF), hex(rd(2) & 0xFFFF), hex(rd(3) & 0xFFFF))\ndef single(mux, pga=1, dr=4):\n    wr(1, 0x8000 | (mux << 12) | (pga << 9) | 0x100 | (dr << 5) | 3)\n    t0 = time.ticks_us()\n    busy = 0\n    while not (rd(1) & 0x8000):\n        busy += 1\n    return rd(0), time.ticks_diff(time.ticks_us(), t0) // 100, busy > 0\nfor c in range(4):\n    v, t, b = single(4 + c)\n    print('S%d' % c, v, t, b)\nprint('D01', single(0)[0])\nprint('CLIP', single(4, pga=4)[0])\nn = 0\ndef fe(p):\n    global n\n    n += 1\nrdy.irq(trigger=Pin.IRQ_FALLING, handler=fe)\nwr(3, 0x8000)\nwr(2, 0x0000)\nwr(1, (4 << 12) | (1 << 9) | (4 << 5) | 0)\ntime.sleep_ms(1000)\nprint('RDY', n)\nwr(3, 12000)\nwr(2, 4000)\nwr(1, (7 << 12) | (1 << 9) | (7 << 5) | 0x10 | 0x4 | 0)\ntime.sleep_ms(50)\nprint('WIN', rdy.value(), rd(0))\ntime.sleep_ms(20)\nprint('LATCH', rdy.value())\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "ADC1",
+        "label": "ADC1",
+        "kind": "ads1115",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j24",
+          "rotation": 0
+        },
+        "params": {
+          "addrPullDown": 10000
+        }
+      },
+      {
+        "id": "R5",
+        "label": "R5",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "a35",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 10000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R6",
+        "label": "R6",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "b39",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 10000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R7",
+        "label": "R7",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "a45",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 10000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R8",
+        "label": "R8",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "b49",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 4700,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R9",
+        "label": "R9",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "a54",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 10000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R10",
+        "label": "R10",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "b58",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 22000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wpv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "R5v",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e35"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp35"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "R6g",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e43"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn44"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "R7v",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e45"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp45"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "R8g",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e53"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn53"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "R9v",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e54"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp54"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "R10g",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e62"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn60"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wa0",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "d39"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i30"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wa2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "d49"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i32"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wa3",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "d58"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i33"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp24"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i24"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i25"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn26"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j7"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i26"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j6"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i27"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtb",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtbn",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn5"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "walrt",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i29"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j9"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 69,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-30T06:56:17.064Z",
+  "title": "Pico + PCA9685 (MicroPython)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C, time_pulse_us\nimport time\ni2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)\nA = 0x40\nmeas = Pin(6, Pin.IN)\noe = Pin(7, Pin.OUT, value=0)\ndef rd(r, n=1):\n    return list(i2c.readfrom_mem(A, r, n))\ndef wr(r, *v):\n    i2c.writeto_mem(A, r, bytes(v))\nprint('SCAN', [hex(a) for a in i2c.scan()])\nprint('DEF', [hex(v) for v in rd(0, 6)], rd(0x09), hex(rd(0xFE)[0]))\nprint('NOAI', rd(0x06, 3))\nwr(0xFE, 0x03)\nprint('PRE0', rd(0xFE)[0])\nwr(0x00, 0x00)\nprint('AWAKE', hex(rd(0)[0]), [hex(a) for a in i2c.scan()])\nwr(0xFE, 0x10)\nprint('PRE1', rd(0xFE)[0])\nwr(0x00, 0x10)\nwr(0xFE, 0x79)\nwr(0x00, 0x20)\ntime.sleep_ms(1)\nprint('MODE', hex(rd(0)[0]), rd(0xFE)[0])\nwr(0x0E, 0x00, 0x00, 0x33, 0x01)\nprint('CH2', rd(0x0E, 4), rd(0xFA, 2))\ntime.sleep_ms(30)\nw = [time_pulse_us(meas, 1, 50000) for _ in range(3)]\nprint('PW', w)\nwr(0x0E, 0x00, 0x10, 0x00, 0x00)\ntime.sleep_ms(25)\nprint('FULLON', meas.value(), time_pulse_us(meas, 0, 30000))\nwr(0x0E, 0x00, 0x00, 0x00, 0x10)\ntime.sleep_ms(25)\nprint('FULLOFF', meas.value())\nwr(0x0E, 0x00, 0x08, 0x00, 0x04)\ntime.sleep_ms(25)\nprint('WRAP', time_pulse_us(meas, 1, 50000))\noe.value(1)\ntime.sleep_ms(25)\nprint('OE', meas.value(), time_pulse_us(meas, 1, 30000))\noe.value(0)\nwr(0x00, 0x30)\ntime.sleep_ms(1)\nprint('SLEEP', hex(rd(0)[0]))\ni2c.writeto(0x00, b'\\x06')\ntime.sleep_ms(1)\nprint('SWRST', hex(rd(0)[0]), hex(rd(1)[0]), hex(rd(0xFE)[0]), [hex(a) for a in i2c.scan()])\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "PWM1",
+        "label": "PWM1",
+        "kind": "pca9685",
+        "placement": {
+          "kind": "table",
+          "x": 5,
+          "z": -48,
+          "rotation": 0
+        },
+        "params": {
+          "addrJumpers": 0
+        }
+      },
+      {
+        "id": "LED1",
+        "label": "LED1",
+        "kind": "led",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "c23",
+          "rotation": 0
+        },
+        "params": {
+          "color": "red",
+          "Is": 2.196506741865884e-18,
+          "n": 2,
+          "Rs": 5,
+          "ratedCurrent": 0.02,
+          "maxCurrent": 0.03,
+          "maxReverseVoltage": 5
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wpv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "VCC"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "GND"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j6"
+        },
+        "b": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "SDA"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j7"
+        },
+        "b": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "SCL"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wled",
+        "a": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "PWM1"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a23"
+        },
+        "color": "#43a047",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wlk",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e24"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn24"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtn",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn3"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wmeas",
+        "a": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "PWM2"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j9"
+        },
+        "color": "#8e24aa",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "woe",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j10"
+        },
+        "b": {
+          "kind": "pin",
+          "partId": "PWM1",
+          "pin": "OE"
+        },
+        "color": "#00897b",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

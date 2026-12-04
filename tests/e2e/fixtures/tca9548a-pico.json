@@ -1,0 +1,398 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 69,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-12-01T01:52:36.304Z",
+  "title": "Pico + TCA9548A (MicroPython)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C, ADC\nimport time\ni2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=100000)\nrst = Pin(6, Pin.OUT, value=1)\na1 = ADC(Pin(26))\na2 = ADC(Pin(27))\nM = 0x70\nD = 0x62\ndef sel(v):\n    i2c.writeto(M, bytes([v]))\ndef ee():\n    b = i2c.readfrom(D, 5)\n    return ((b[3] & 15) << 8) | b[4]\ndef mv(a):\n    time.sleep_ms(3)\n    return round(a.read_u16() * 3300 / 65535)\nprint('SCAN0', [hex(a) for a in i2c.scan()])\nsel(0x01)\nprint('CH0', [hex(a) for a in i2c.scan()], ee())\ni2c.writeto(D, bytes([0x04, 0x00]))\nsel(0x02)\nprint('CH1', ee(), i2c.readfrom(M, 1)[0])\ni2c.writeto(D, bytes([0x0C, 0x00]))\nprint('OUT', mv(a1), mv(a2))\ni2c.writeto(M, bytes([0x80, 0x40, 0x01]))\nprint('LAST', i2c.readfrom(M, 1)[0], ee())\nsel(0x03)\nprint('BOTH', ee())\nrst.value(0)\ntime.sleep_ms(1)\nrst.value(1)\nprint('RST', [hex(a) for a in i2c.scan()], i2c.readfrom(M, 1)[0])\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "MUX1",
+        "label": "MUX1",
+        "kind": "tca9548a",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j21",
+          "rotation": 0
+        },
+        "params": {
+          "pullUp": 10000
+        }
+      },
+      {
+        "id": "DAC1",
+        "label": "DAC1",
+        "kind": "mcp4725",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j46",
+          "rotation": 0
+        },
+        "params": {
+          "variant": 1,
+          "a0PullDown": 10000,
+          "eeprom": 1000,
+          "eepromPd": 0
+        }
+      },
+      {
+        "id": "DAC2",
+        "label": "DAC2",
+        "kind": "mcp4725",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j54",
+          "rotation": 0
+        },
+        "params": {
+          "variant": 1,
+          "a0PullDown": 10000,
+          "eeprom": 3000,
+          "eepromPd": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wpv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wmv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i21"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp21"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wmg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i22"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn22"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j6"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i23"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j7"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i24"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wrst",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j9"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i25"
+        },
+        "color": "#00897b",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wdg1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i46"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn46"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wdv1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i47"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp47"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wdg2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i54"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn54"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wdv2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i55"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp56"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsd0",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h29"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h48"
+        },
+        "color": "#1e88e5",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsc0",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "g30"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "g49"
+        },
+        "color": "#fdd835",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsd1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h31"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h56"
+        },
+        "color": "#1e88e5",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsc1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "g32"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "g57"
+        },
+        "color": "#fdd835",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wo1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i51"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b10"
+        },
+        "color": "#fb8c00",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wo2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i59"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b9"
+        },
+        "color": "#fb8c00",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtb",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtbn",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn5"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

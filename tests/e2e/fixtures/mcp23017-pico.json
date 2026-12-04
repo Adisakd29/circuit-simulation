@@ -1,0 +1,416 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 69,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-30T12:56:24.715Z",
+  "title": "Pico + MCP23017 (MicroPython)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C\nimport time\ni2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)\nA = 0x20\ndrv = Pin(6, Pin.OUT, value=1)\nintp = Pin(7, Pin.IN, Pin.PULL_UP)\ndef rd(r, n=1):\n    return list(i2c.readfrom_mem(A, r, n))\ndef wr(r, *v):\n    i2c.writeto_mem(A, r, bytes(v))\nprint('SCAN', [hex(a) for a in i2c.scan()])\nprint('POR', rd(0x00, 22))\nwr(0x0A, 0x20)\nprint('BYTE', rd(0x12, 4))\nwr(0x0A, 0x80)\nwr(0x11, 0x55)\nprint('BANK1', rd(0x05), rd(0x11), rd(0x00))\nwr(0x05, 0x00)\nprint('BANK0', rd(0x0A), rd(0x03))\nwr(0x03, 0x00)\nwr(0x01, 0x7F)\nwr(0x00, 0x7E)\nwr(0x14, 0x01)\ntime.sleep_ms(2)\nprint('OUT', rd(0x12), rd(0x14))\nwr(0x0D, 0x02)\ntime.sleep_ms(2)\nprint('IN', rd(0x13)[0] & 3)\ndrv.value(0)\ntime.sleep_ms(2)\nprint('IN0', rd(0x13)[0] & 3)\nwr(0x03, 0x01)\nprint('IPOL', rd(0x13)[0] & 3)\nwr(0x03, 0x00)\nwr(0x0A, 0x40)\nwr(0x05, 0x01)\nrd(0x13)\nprint('INT0', intp.value())\ndrv.value(1)\ntime.sleep_ms(2)\nprint('INT1', intp.value(), rd(0x0F), rd(0x11), intp.value())\ndrv.value(0)\ntime.sleep_ms(2)\nprint('INT2', intp.value(), rd(0x13)[0] & 1, intp.value())\nwr(0x07, 0x01)\nwr(0x09, 0x01)\ntime.sleep_ms(2)\nprint('DEF', intp.value(), rd(0x11)[0] & 1, intp.value())\ntime.sleep_ms(2)\nprint('DEF2', intp.value())\ndrv.value(1)\ntime.sleep_ms(2)\nrd(0x11)\ntime.sleep_ms(2)\nprint('DEF3', intp.value())\nwr(0x05, 0x00)\nwr(0x0A, 0x42)\ndrv.value(0)\ntime.sleep_ms(2)\nwr(0x05, 0x01)\nwr(0x09, 0x00)\ndrv.value(1)\ntime.sleep_ms(2)\nprint('POL', intp.value(), rd(0x13)[0] & 1, intp.value())\nwr(0x0A, 0x44)\ndrv.value(0)\ntime.sleep_ms(2)\nprint('ODR', intp.value(), rd(0x13)[0] & 1, intp.value())\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "U1",
+        "label": "U1",
+        "kind": "mcp23017",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "f30",
+          "rotation": 0
+        },
+        "params": {
+          "marking": "MCP23017-E/SP"
+        }
+      },
+      {
+        "id": "R1",
+        "label": "R1",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "g41",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 4700,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R2",
+        "label": "R2",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "i42",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 4700,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R3",
+        "label": "R3",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "c50",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 1000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "LED1",
+        "label": "LED1",
+        "kind": "led",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "d54",
+          "rotation": 0
+        },
+        "params": {
+          "color": "red",
+          "Is": 2.196506741865884e-18,
+          "n": 2,
+          "Rs": 5,
+          "ratedCurrent": 0.02,
+          "maxCurrent": 0.03,
+          "maxReverseVoltage": 5
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wpv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wvdd",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j38"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp38"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wvss",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j39"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn39"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wa2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a41"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn41"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wa1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a42"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn42"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wa0",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a43"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn44"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wrst",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a40"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp40"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wp1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j45"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp45"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wp2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j46"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp46"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j7"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h41"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j6"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h42"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wled",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b37"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a50"
+        },
+        "color": "#43a047",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wlk",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "e55"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn56"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "win",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j9"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "g30"
+        },
+        "color": "#8e24aa",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wint",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b38"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j10"
+        },
+        "color": "#00897b",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtb",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtbn",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn5"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

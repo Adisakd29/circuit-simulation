@@ -1,0 +1,207 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 69,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-30T09:45:49.451Z",
+  "title": "Pico + MCP4725 (MicroPython)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C, ADC\nimport time\ni2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)\nadc = ADC(Pin(26))\nA = 0x62\ndef st():\n    b = i2c.readfrom(A, 5)\n    return [hex(b[0]), (b[1] << 4) | (b[2] >> 4), (b[3] >> 5) & 3, ((b[3] & 15) << 8) | b[4]]\ndef mv():\n    time.sleep_ms(3)\n    return round(adc.read_u16() * 3300 / 65535)\nprint('SCAN', [hex(a) for a in i2c.scan()])\nprint('POR', st(), mv())\ni2c.writeto(A, bytes([0x0F, 0xFF]))\nprint('FAST', st()[1], mv())\ni2c.writeto(A, bytes([0x40, 0x40, 0x00]))\nprint('W1024', st()[1], mv())\ni2c.writeto(A, bytes([0x02, 0x00, 0x08, 0x00]))\nprint('REP', st()[1])\ni2c.writeto(A, bytes([0x40, 0x10]))\nprint('PART', st()[1])\ni2c.writeto(A, bytes([0xE0, 0x00, 0x00]))\nprint('RSV', st()[1])\ni2c.writeto(A, bytes([0x64, 0xFA, 0x00]))\nprint('EEW', st())\ni2c.writeto(A, bytes([0x0F, 0xFF]))\nprint('IGN', st()[1])\ntime.sleep_ms(30)\nprint('EED', st(), mv())\ni2c.writeto(0, b'\\x09')\nprint('WAKE', st(), mv())\ni2c.writeto(0, b'\\x06')\nprint('RST', st(), mv())\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "DAC1",
+        "label": "DAC1",
+        "kind": "mcp4725",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j24",
+          "rotation": 0
+        },
+        "params": {
+          "variant": 1,
+          "a0PullDown": 10000,
+          "eeprom": 2048,
+          "eepromPd": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wpv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i24"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn24"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp26"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i25"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j6"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i26"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j7"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i27"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wout",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i29"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b10"
+        },
+        "color": "#fdd835",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtb",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wtbn",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn5"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

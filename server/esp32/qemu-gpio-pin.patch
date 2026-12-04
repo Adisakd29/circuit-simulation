@@ -1,0 +1,49 @@
+diff --git a/hw/xtensa/esp32_picsimlab.c b/hw/xtensa/esp32_picsimlab.c
+index d8a199d..49b11fc 100644
+--- a/hw/xtensa/esp32_picsimlab.c
++++ b/hw/xtensa/esp32_picsimlab.c
+@@ -93,6 +93,13 @@ static const struct MemmapEntry {
+ 
+ static Esp32SocState *global_s = NULL;
+ 
++/* Circuit Lab 3D: เก็บค่ารีจิสเตอร์ RTC_IO (เดิมเป็น unimp ที่ทิ้งค่าที่เขียน) — ให้ bridge อ่านบิต RUE/RDE ของขา RTC */
++static uint32_t cl3d_rtcio[0x100];
++static MemoryRegion cl3d_rtcio_mr;
++static uint64_t cl3d_rtcio_read(void *opaque, hwaddr addr, unsigned int size) { return cl3d_rtcio[(addr >> 2) & 0xff]; }
++static void cl3d_rtcio_write(void *opaque, hwaddr addr, uint64_t value, unsigned int size) { cl3d_rtcio[(addr >> 2) & 0xff] = (uint32_t)value; }
++static const MemoryRegionOps cl3d_rtcio_ops = { .read = cl3d_rtcio_read, .write = cl3d_rtcio_write, .endianness = DEVICE_LITTLE_ENDIAN };
++
+ static qemu_irq *pout_irq; //TODO alloc this in object state
+ static qemu_irq *pdir_irq; //TODO alloc this in object state
+ static qemu_irq *psync_irq;
+@@ -129,6 +136,8 @@ void qemu_picsimlab_uart_receive(const int id, const uint8_t *buf, int size);
+ #define QEMU_INTERNAL_UART0_BAUD 7
+ #define QEMU_INTERNAL_UART1_BAUD 8
+ #define QEMU_INTERNAL_UART2_BAUD 9
++#define QEMU_INTERNAL_GPIO_PIN 10 /* Circuit Lab 3D: GPIO_PINn_REG (บิต 2 = PAD_DRIVER open-drain) */
++#define QEMU_INTERNAL_RTCIO 11 /* Circuit Lab 3D: รีจิสเตอร์ RTC_IO 0x3FF48400–0x3FF487FF */
+ 
+ uint32_t *qemu_picsimlab_get_internals(int cfg) {
+   switch (cfg) {
+@@ -164,6 +173,12 @@ uint32_t *qemu_picsimlab_get_internals(int cfg) {
+   case QEMU_INTERNAL_UART2_BAUD:
+     return &global_s->uart[2].baud_rate;
+     break;
++  case QEMU_INTERNAL_GPIO_PIN:
++    return global_s->gpio.gpio_pin;
++    break;
++  case QEMU_INTERNAL_RTCIO:
++    return cl3d_rtcio;
++    break;
+ 
+   default:
+     printf("Invalid internal request\n"); 
+@@ -732,6 +747,8 @@ static void esp32_soc_realize(DeviceState *dev, Error **errp)
+     memory_region_add_subregion_overlap(sys_mem, esp32_memmap[ESP32_MEMREGION_FRAMEBUF].base, &s->rgb.vram, 0);
+ 
+     esp32_soc_add_unimp_device(sys_mem, "esp32.rtcio", DR_REG_RTCIO_BASE, 0x400,0);
++    memory_region_init_io(&cl3d_rtcio_mr, NULL, &cl3d_rtcio_ops, NULL, "cl3d.rtcio", 0x400);
++    memory_region_add_subregion_overlap(sys_mem, DR_REG_RTCIO_BASE, &cl3d_rtcio_mr, 1);
+     esp32_soc_add_unimp_device(sys_mem, "esp32.hinf", DR_REG_HINF_BASE, 0x1000,0);
+     esp32_soc_add_unimp_device(sys_mem, "esp32.slc", DR_REG_SLC_BASE, 0x1000,0);
+     esp32_soc_add_unimp_device(sys_mem, "esp32.slchost", DR_REG_SLCHOST_BASE, 0x1000,0);

@@ -1,0 +1,226 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 66,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-28T08:35:54.521Z",
+  "title": "เซนเซอร์ชุด 6: VL6180X (Pico)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C\nimport time\nshdn = Pin(22, Pin.OUT, value=0)\ngp1 = Pin(21, Pin.IN)\ntime.sleep_ms(2)\nshdn.value(1)\ntime.sleep_ms(2)\ni2c = I2C(1, sda=Pin(14), scl=Pin(15), freq=400000)\nA = 0x29\ndef w(r, v):\n    i2c.writeto_mem(A, r, bytes([v]), addrsize=16)\ndef rd(r, n=1):\n    return i2c.readfrom_mem(A, r, n, addrsize=16)\nprint('ID', hex(rd(0)[0]), 'F', rd(0x16)[0])\nif rd(0x16)[0] == 1:\n    for r, v in ((0x207, 1), (0x208, 1), (0x096, 0), (0x097, 0xFD), (0x0E3, 0), (0x0E4, 4), (0x0E5, 2), (0x0E6, 1), (0x0E7, 3), (0x0F5, 2), (0x0D9, 5), (0x0DB, 0xCE), (0x0DC, 3), (0x0DD, 0xF8), (0x09F, 0), (0x0A3, 0x3C), (0x0B7, 0), (0x0BB, 0x3C), (0x0B2, 9), (0x0CA, 9), (0x198, 1), (0x1B0, 0x17), (0x1AD, 0), (0x0FF, 5), (0x100, 5), (0x199, 5), (0x1A6, 0x1B), (0x1AC, 0x3E), (0x1A7, 0x1F), (0x030, 0)):\n        w(r, v)\n    w(0x16, 0)\nfor r, v in ((0x10A, 0x30), (0x03F, 0x46), (0x031, 0xFF), (0x040, 0), (0x041, 0x63), (0x02E, 1), (0x01B, 0x09), (0x03E, 0x31), (0x014, 0x24), (0x011, 0x10)):\n    w(r, v)\nprint('F', rd(0x16)[0], 'G', gp1.value())\nw(0x18, 3)\nts = []\nwhile len(ts) < 5:\n    while gp1.value():\n        pass\n    ts.append(time.ticks_ms())\n    v = rd(0x62)[0]\n    w(0x15, 7)\nw(0x18, 1)\nd = [time.ticks_diff(ts[i + 1], ts[i]) for i in range(4)]\nprint('C', v, 'P', min(d), max(d))\ntime.sleep_ms(120)\nw(0x15, 7)\ndef rng():\n    w(0x18, 1)\n    t0 = time.ticks_us()\n    while not rd(0x4F)[0] & 4:\n        pass\n    dt = time.ticks_diff(time.ticks_us(), t0)\n    v = rd(0x62)[0]\n    s = rd(0x4D)[0] >> 4\n    w(0x15, 7)\n    return v, s, dt\ndef als():\n    w(0x38, 1)\n    while (rd(0x4F)[0] >> 3) & 7 != 4:\n        pass\n    b = rd(0x50, 2)\n    w(0x15, 7)\n    return ((b[0] << 8) | b[1]) * 0.32 / 1.01\nwhile True:\n    v, s, dt = rng()\n    l = als()\n    print('R', v, 'S', s, 'T', dt // 100, 'L', '%.1f' % l)\n    time.sleep_ms(50)\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "TOF1",
+        "label": "TOF1",
+        "kind": "vl6180x",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j30",
+          "rotation": 0
+        },
+        "params": {
+          "target": true,
+          "distance": 50,
+          "reflectance": 17,
+          "lux": 300,
+          "vMin": 2.7,
+          "vMax": 5.5,
+          "supplyCurrent": 0.002
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wvv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp2"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp2"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wgg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "tv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp30"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i30"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "tg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i31"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn32"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "tscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j20"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i32"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "tsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j19"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i33"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "tg1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i34"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a14"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "tsh",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a12"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i35"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

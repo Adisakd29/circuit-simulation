@@ -1,0 +1,446 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 69,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-30T01:09:22.019Z",
+  "title": "Pico + INA3221 (MicroPython)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, I2C\nimport time\ni2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)\nA = 0x40\ncri = Pin(6, Pin.IN, Pin.PULL_UP)\ndef rd(r):\n    b = i2c.readfrom_mem(A, r, 2)\n    v = (b[0] << 8) | b[1]\n    return v - 65536 if v & 0x8000 else v\ndef wr(r, v):\n    i2c.writeto_mem(A, r, bytes([(v >> 8) & 255, v & 255]))\nprint('SCAN', [hex(a) for a in i2c.scan()])\nprint('ID', hex(rd(0xFE)), hex(rd(0xFF)), hex(rd(0)), hex(rd(0x0F)))\nrd(0x0F)\nwr(0, 0x7123)\nt0 = time.ticks_us()\nwhile not (rd(0x0F) & 1):\n    pass\ndt = time.ticks_diff(time.ticks_us(), t0)\nprint('SS', dt // 100, [rd(2 + c * 2) >> 3 for c in range(3)], [rd(1 + c * 2) >> 3 for c in range(3)])\ntime.sleep_ms(20)\nprint('HOLD', rd(0x0F) & 1, [rd(1 + c * 2) >> 3 for c in range(3)])\nwr(0x0E, 150 << 1)\nwr(0x0F, 0x5000 | 0x0400)\nwr(0, 0x7127)\ntime.sleep_ms(30)\nprint('SUM', rd(0x0D) >> 1, 'CRI', cri.value())\nwr(0x0E, 0x7FFE)\ntime.sleep_ms(30)\nprint('LATCH CRI', cri.value())\nm = rd(0x0F)\ntime.sleep_ms(30)\nprint('MASK', hex(m & 0x7FFF), 'CRI', cri.value(), hex(rd(0x0F) & 0x7FFF))\nwr(0, 0x7120)\ntime.sleep_ms(30)\nb0 = rd(2)\nprint('PD', rd(0x0F) & 1, b0 >> 3)\nwr(0, 0x8000)\nprint('RST', hex(rd(0)), hex(rd(0x0E)), hex(rd(0x0F)))\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "PM1",
+        "label": "PM1",
+        "kind": "ina3221",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j24",
+          "rotation": 0
+        },
+        "params": {
+          "addr": 64,
+          "shunt": 0.05
+        }
+      },
+      {
+        "id": "PS1",
+        "label": "PS1",
+        "kind": "dcsupply",
+        "placement": {
+          "kind": "table",
+          "x": -40,
+          "z": -102,
+          "rotation": 0
+        },
+        "params": {
+          "voltage": 12,
+          "currentLimit": 1,
+          "internalResistance": 0.01,
+          "outputOn": true
+        }
+      },
+      {
+        "id": "R1",
+        "label": "R1",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "c42",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 100,
+          "powerRating": 2,
+          "span": 4
+        }
+      },
+      {
+        "id": "R2",
+        "label": "R2",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "c49",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 1000,
+          "powerRating": 0.25,
+          "span": 4
+        }
+      },
+      {
+        "id": "R3",
+        "label": "R3",
+        "kind": "resistor",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "c56",
+          "rotation": 0
+        },
+        "params": {
+          "resistance": 470,
+          "powerRating": 5,
+          "span": 4
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wpv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wvv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp2"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp2"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wgg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wpsn",
+        "a": {
+          "kind": "pin",
+          "partId": "PS1",
+          "pin": "neg"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn60"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wps1",
+        "a": {
+          "kind": "pin",
+          "partId": "PS1",
+          "pin": "pos"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i24"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wps3",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h24"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "h28"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w1",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i25"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a42"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w1g",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a46"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn46"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w2p",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp26"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i26"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w2",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i27"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a49"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w2g",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a53"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn53"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w3",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i29"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a56"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "w3g",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a60"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn59"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp30"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i30"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i31"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn32"
+        },
+        "color": "#212121",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wscl",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j7"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i32"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wsda",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j6"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i33"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wvpu",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bp34"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i34"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wcri",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i37"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "j9"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}

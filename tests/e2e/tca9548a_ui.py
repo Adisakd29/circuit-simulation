@@ -1,0 +1,121 @@
+"""E2E อุปกรณ์ชุด 8 (รอบ 104): TCA9548A สวิตช์ I²C 1 → 8 ช่อง — เดสก์ท็อป 1440×900 และมือถือ 390×844 + touch
+1) คลังอุปกรณ์: "tca9548a" → แตะรู j5 → เสียบได้ · ปลายขาในโมเดล 24 ขา · แผงคุณสมบัติ: ตัวดึงขึ้นต้นทาง "ไม่มี"
+2) เปิดไฟล์ Uno + MCP4725 สองตัวที่อยู่เดียวกัน → Run → tcaselect แยกช่อง · analogRead 256/768 · wired-AND · แผงผล (ช่องที่เปิด)
+3) เปิดไฟล์ Pico + MicroPython → Run → ช่องแยก · หลายไบต์ · RST · ไม่มี JavaScript error
+ใช้: python3 tests/e2e/tca9548a_ui.py <out-dir> [url] [desktop,mobile]
+"""
+import os, sys, time
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i2c_common import SCREEN_OF, close_drawers, focus, props
+
+OUT = sys.argv[1]
+URL = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:4173/'
+MODES = (sys.argv[3] if len(sys.argv) > 3 else 'desktop,mobile').split(',')
+FIXD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures')
+os.makedirs(OUT, exist_ok=True)
+results = []
+def check(name, ok, detail=''):
+    results.append(bool(ok))
+    print(('PASS ' if ok else 'FAIL ') + name + (f' — {detail}' if detail else ''), flush=True)
+
+def fresh(page):
+    page.goto(URL)
+    page.wait_for_function('window.circuitLab !== undefined', timeout=30000)
+    page.evaluate('localStorage.clear()'); page.reload()
+    page.wait_for_function('window.circuitLab !== undefined', timeout=30000)
+    time.sleep(0.6)
+    if page.locator('#dialog[open]').count(): page.keyboard.press('Escape')
+
+# เฉพาะบรรทัดที่พิมพ์ครบ (บรรทัดสุดท้ายอาจกำลังพิมพ์อยู่ตอนอ่าน)
+def lines(c, p): return [l.strip().removeprefix('>>> ') for l in c[:c.rfind('\n') + 1].split('\n') if l.strip().removeprefix('>>> ').startswith(p)]
+
+def run(mobile):
+    tag = 'mobile' if mobile else 'desktop'
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844} if mobile else {'width': 1440, 'height': 900}, has_touch=mobile, is_mobile=mobile, device_scale_factor=1)
+        page = ctx.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+        def tap(x, y):
+            if mobile: page.touchscreen.tap(x, y)
+            else: page.mouse.click(x, y)
+            time.sleep(0.25)
+
+        # 1) วางจากคลัง
+        fresh(page)
+        if mobile: page.click('#btn-left'); time.sleep(0.3)
+        page.click('#tab-lib'); time.sleep(0.2)
+        page.fill('#lib-search', 'tca9548a'); time.sleep(0.3)
+        loc = page.locator('.lib-item[data-kind="tca9548a"]')
+        name = loc.first.inner_text().split('\n')[0] if loc.count() else ''
+        if loc.count(): loc.first.click(); time.sleep(0.3)
+        if mobile:
+            try: page.wait_for_function("!document.querySelector('.panel.left').classList.contains('open')", timeout=5000)
+            except Exception: close_drawers(page)
+            time.sleep(0.4)
+        focus(page, 'j5', 22)
+        p = page.evaluate(SCREEN_OF, {'kind': 'hole', 'boardId': 'bb1', 'hole': 'j5'})
+        tap(p['x'], p['y'])
+        try: page.wait_for_function("circuitLab.doc.parts.some(p => p.kind === 'tca9548a')", timeout=5000)
+        except Exception: pass
+        m = page.evaluate("""() => { const p = circuitLab.doc.parts.find(p => p.kind === 'tca9548a'); if (!p) return null; const g = circuitLab.view.partObjs.get(p.id);
+          const tips = []; g.traverse((o) => { if (typeof o.userData.leadTip === 'string') tips.push(o.userData.leadTip); });
+          return { anchor: p.placement.anchor, tips: tips.sort().join(',') }; }""")
+        want = ','.join(sorted(['VIN', 'GND', 'SDA', 'SCL', 'RST', 'A0', 'A1', 'A2'] + ['S%s%d' % (c, k) for k in range(8) for c in 'DC']))
+        check(f'{tag}: คลัง "tca9548a" → {name.strip()[:40]} → แตะรู j5 → เสียบได้ · ปลายขาในโมเดลตรงข้อมูลขา 24 ขา', bool(m) and m['anchor'] == 'j5' and m['tips'] == want, f'{m}')
+        page.screenshot(path=f'{OUT}/{tag}-mux-1-place.png')
+
+        ok_p = False
+        if m:
+            pid = page.evaluate("circuitLab.doc.parts.find(p => p.kind === 'tca9548a').id")
+            props(page, mobile, pid)
+            try:
+                bt = page.locator('#f-mux-pu-0'); bt.scroll_into_view_if_needed(timeout=3000); bt.click(); time.sleep(0.4)
+                ok_p = page.evaluate("circuitLab.doc.parts.find(p => p.kind === 'tca9548a').params.pullUp") == 0
+            except Exception as e: errors.append(f'props: {e}')
+            if mobile: close_drawers(page)
+        check(f'{tag}: แผงคุณสมบัติ: ตัวดึงขึ้นต้นทาง "ไม่มี"', ok_p)
+
+        # 2) Uno
+        fresh(page)
+        page.set_input_files('#file-input', os.path.join(FIXD, 'tca9548a-uno.json')); time.sleep(1.5)
+        if page.locator('#dialog[open]').count(): page.keyboard.press('Escape')
+        if mobile: close_drawers(page)
+        page.click('#btn-run')
+        try: page.wait_for_function("/BOTH [^\\n]*\\n/.test(circuitLab.unoConsole || '')", timeout=180000, polling=300)
+        except Exception: pass
+        c = page.evaluate("circuitLab.unoConsole || ''")
+        want = ['S 0x70', 'S0 0x62 0x70', 'E0 1000', 'E1 3000', 'REG 2', 'A 256 768', 'BOTH 936']
+        got = [(lines(c, w.split()[0] + ' ') or [''])[0] for w in want]
+        check(f'{tag}: Uno + TCA9548A → ก่อนเลือกช่องเห็น 0x70 · ช่อง 0/1 แยก DAC ที่อยู่ซ้ำ (EEPROM 1000/3000) · analogRead 256/768 · สองช่องพร้อมกัน wired-AND 936', got == want, str([g for g, w in zip(got, want) if g != w]) + ' ' + c[:200].replace('\n', ' '))
+        props(page, mobile, 'MUX1')
+        rd = page.inner_text('#prop-readings') if page.locator('#prop-readings').count() else ''
+        check(f'{tag}: แผงผล TCA9548A: ช่องที่เปิด ช่อง 0 · ช่อง 1 (0x03) · ที่อยู่ 0x70', 'ช่อง 0 · ช่อง 1 (0x03)' in rd and 'ที่อยู่ 0x70' in rd, rd[:400].replace('\n', ' | '))
+        page.screenshot(path=f'{OUT}/{tag}-mux-2-uno.png')
+        if mobile: close_drawers(page)
+        page.click('#btn-stop'); time.sleep(1.0)
+
+        # 3) Pico
+        fresh(page)
+        page.set_input_files('#file-input', os.path.join(FIXD, 'tca9548a-pico.json')); time.sleep(1.5)
+        if page.locator('#dialog[open]').count(): page.keyboard.press('Escape')
+        if mobile: close_drawers(page)
+        page.click('#btn-run')
+        try: page.wait_for_function("/RST \\[[^\\n]*\\n/.test(circuitLab.picoConsole || '')", timeout=150000, polling=300)
+        except Exception: pass
+        c = page.evaluate("circuitLab.picoConsole || ''")
+        want = ["SCAN0 ['0x70']", "CH0 ['0x62', '0x70'] 1000", 'CH1 3000 2', 'OUT 825 2475', 'LAST 1 1000', 'BOTH 936', "RST ['0x70'] 0"]
+        got = [(lines(c, w.split()[0] + ' ') or [''])[0] for w in want]
+        check(f'{tag}: Pico + MicroPython → ช่องแยกที่อยู่ซ้ำ · อ่านรีจิสเตอร์ · หลายไบต์ใช้ไบต์สุดท้าย · wired-AND · RST ปิดทุกช่อง', got == want, str([g for g, w in zip(got, want) if g != w]) + ' ' + c[-200:].replace('\n', ' '))
+        page.screenshot(path=f'{OUT}/{tag}-mux-3-pico.png')
+        if mobile: close_drawers(page)
+        page.click('#btn-stop'); time.sleep(1.0)
+        check(f'{tag}: ไม่มี JavaScript error', not errors, str(errors[:3]))
+        browser.close()
+
+for m in MODES: run(m == 'mobile')
+print(f'{sum(results)}/{len(results)} passed')
+sys.exit(0 if all(results) else 1)

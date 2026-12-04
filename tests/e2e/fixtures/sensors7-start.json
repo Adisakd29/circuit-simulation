@@ -1,0 +1,214 @@
+{
+  "format": "circuitlab3d",
+  "schemaVersion": 67,
+  "app": "Circuit Lab 3D 0.1",
+  "savedAt": "2026-11-29T07:25:45.205Z",
+  "title": "อุปกรณ์ชุด 7: microSD บันทึกข้อมูล (Pico)",
+  "circuit": {
+    "breadboards": [
+      {
+        "id": "bb1",
+        "model": "MB-102",
+        "x": 0,
+        "z": 0
+      }
+    ],
+    "parts": [
+      {
+        "id": "PICO1",
+        "label": "PICO1",
+        "kind": "pico",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "h1",
+          "rotation": 0
+        },
+        "params": {
+          "code": "from machine import Pin, SPI\nimport os, time, sdcard\nspi = SPI(0, baudrate=1000000, polarity=0, phase=0, sck=Pin(18), mosi=Pin(19), miso=Pin(16))\ncs = Pin(17, Pin.OUT, value=1)\nsd = None\nn = 0\nwhile True:\n    try:\n        fresh = sd is None\n        if fresh:\n            sd = sdcard.SDCard(spi, cs)\n        os.mount(os.VfsFat(sd), '/sd')\n        if fresh:\n            print('MOUNT', sorted(os.listdir('/sd')))\n        with open('/sd/log.csv', 'a') as f:\n            f.write('%d,%d\\n' % (n, time.ticks_ms()))\n        os.umount('/sd')\n        print('N', n)\n        n += 1\n    except OSError as e:\n        print('ERR', e)\n        try:\n            os.umount('/sd')\n        except OSError:\n            pass\n        sd = None\n    time.sleep_ms(300)\n",
+          "autorun": true
+        }
+      },
+      {
+        "id": "SD1",
+        "label": "SD1",
+        "kind": "microsd",
+        "placement": {
+          "kind": "board",
+          "boardId": "bb1",
+          "anchor": "j30",
+          "rotation": 0
+        },
+        "params": {
+          "inserted": true,
+          "card": "sdhc",
+          "module": "ldo",
+          "files": [
+            {
+              "name": "README.TXT",
+              "text": "Circuit Lab 3D microSD\r\n"
+            }
+          ],
+          "moduleCurrent": 0.005,
+          "cardCurrent": 0.02
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "wv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b5"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tp5"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b18"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn18"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "wgg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "tn3"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn3"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "sg",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i30"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "bn30"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "sv",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "b1"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i31"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "smiso",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i32"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a20"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "smosi",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a16"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i33"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "ssck",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a17"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i34"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      },
+      {
+        "id": "scs",
+        "a": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "a19"
+        },
+        "b": {
+          "kind": "hole",
+          "boardId": "bb1",
+          "hole": "i35"
+        },
+        "color": "#e53935",
+        "arc": 2,
+        "bend": 0
+      }
+    ],
+    "probes": {
+      "red": null,
+      "black": null
+    }
+  },
+  "studentWork": {
+    "lessonId": null,
+    "records": {},
+    "answers": {},
+    "achieved": {}
+  }
+}
